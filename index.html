@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en"><head><script async="" src="https://www.googletagmanager.com/gtag/js?id=G-1CQ4D3VQ3L"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-1CQ4D3VQ3L');
+  </script>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+
+<title>Storm Front | ASCII Weather Terminal: Retro Visual Forecast</title>
+
+<meta name="description" content="Experience real-time global weather through a retro CRT terminal with dynamic ASCII art visualizations and detailed meteorological data.">
+<meta name="keywords" content="ASCII art, weather terminal, retro UI, CRT effect, weather visualization, Open-Meteo API, command line interface, real-time weather">
+<meta name="author" content="Chris Pirillo">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f172a">
+
+<meta property="og:site_name" content="Chris Pirillo's Arcade">
+<meta property="og:type" content="website">
+<meta property="og:title" content="ASCII Weather Terminal: Retro Visual Forecast">
+<meta property="og:description" content="Experience real-time global weather through a retro CRT terminal with dynamic ASCII art visualizations and detailed meteorological data.">
+<meta property="og:url" content="https://pirillo.com/arcade/storm-front.html">
+<meta property="og:image" content="https://pirillo.com/arcade/images/storm-front.png">
+<meta property="og:image:alt" content="ASCII Weather Terminal: Retro Visual Forecast">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@ChrisPirillo">
+<meta name="twitter:creator" content="@ChrisPirillo">
+<meta name="twitter:title" content="ASCII Weather Terminal: Retro Visual Forecast">
+<meta name="twitter:description" content="Experience real-time global weather through a retro CRT terminal with dynamic ASCII art visualizations and detailed meteorological data.">
+<meta name="twitter:image" content="https://pirillo.com/arcade/images/storm-front.png">
+<meta name="twitter:domain" content="pirillo.com">
+
+<link rel="canonical" href="https://pirillo.com/arcade/storm-front.html">
+
+<script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "WebPage",
+  "name": "ASCII Weather Terminal: Retro Visual Forecast",
+  "description": "Experience real-time global weather through a retro CRT terminal with dynamic ASCII art visualizations and detailed meteorological data.",
+  "keywords": "ASCII art, weather terminal, retro UI, CRT effect, weather visualization, Open-Meteo API, command line interface, real-time weather",
+  "url": "https://pirillo.com/arcade/storm-front.html",
+  "image": "https://pirillo.com/arcade/images/storm-front.png",
+  "primaryImageOfPage": {
+    "@type": "ImageObject",
+    "url": "https://pirillo.com/arcade/images/storm-front.png"
+  },
+  "author": {
+    "@type": "Person",
+    "name": "Chris Pirillo",
+    "url": "https://pirillo.com",
+    "sameAs": [
+      "https://x.com/ChrisPirillo"
+    ]
+  },
+  "mainEntity": {
+    "name": "ASCII Weather Terminal: Retro Visual Forecast",
+    "description": "Experience real-time global weather through a retro CRT terminal with dynamic ASCII art visualizations and detailed meteorological data.",
+    "image": "https://pirillo.com/arcade/images/storm-front.png",
+    "operatingSystem": "Web Browser",
+    "author": {
+      "@type": "Person",
+      "name": "Chris Pirillo"
+    },
+    "offers": {
+      "@type": "Offer",
+      "price": "0",
+      "priceCurrency": "USD",
+      "availability": "https://schema.org/InStock"
+    },
+    "@type": "WebApplication",
+    "applicationCategory": "Utility"
+  }
+}</script>
+
+<meta charset="UTF-8">
+<style>:root { --term-color: #33ff00; --term-dim: #1a8000; --bg-color: #0d1117; --font-stack: 'Courier New', Courier, monospace; --glass-scan: rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%; --term-shadow: 0 0 5px var(--term-color); --base-size: 16px; }
+body { background-color: var(--bg-color); color: var(--term-color); font-family: var(--font-stack); font-size: var(--base-size); font-weight: bold; margin: 0; padding: 0; height: 100vh; width: 100vw; overflow: hidden; display: flex; flex-direction: column; }
+button, input, textarea, select, .modal-window, #hud-bar, a, .data-label, .data-val { font-family: var(--font-stack); font-weight: bold; font-size: var(--base-size); }
+body::after { content: " "; display: block; position: absolute; top: 0; left: 0; bottom: 0; right: 0; background: linear-gradient(var(--glass-scan)), linear-gradient(90deg, rgba(255,0,0,0.06), rgba(0,255,0,0.02), rgba(0,0,255,0.06)); background-size: 100% 4px, 6px 100%; z-index: 2147483647; pointer-events: none; }
+#terminal-container { padding: 20px; height: 100%; box-sizing: border-box; display: flex; flex-direction: column; z-index: 10; }
+#output { flex: 1; overflow-y: auto; white-space: pre-wrap; padding-bottom: 20px; scrollbar-width: none; text-shadow: var(--term-shadow); }
+#output::-webkit-scrollbar { display: none; }
+.input-line { display: flex; align-items: center; border-top: 1px solid rgba(51, 255, 0, 0.3); padding-top: 10px; position: relative; }
+.prompt { margin-right: 10px; text-shadow: var(--term-shadow); }
+#input-wrapper { position: relative; flex: 1; display: flex; align-items: center; }
+#input-display { font-family: var(--font-stack); font-size: var(--base-size); font-weight: bold; text-shadow: var(--term-shadow); min-height: 19px; white-space: pre; }
+.cursor { display: inline-block; width: 10px; height: 18px; background-color: var(--term-color); animation: blink 1s step-end infinite; margin-left: 2px; vertical-align: middle; box-shadow: var(--term-shadow); }
+@keyframes blink { 0%, 100% { opacity: 1; }
+50% { opacity: 0; }
+}
+#command-input { position: absolute; opacity: 0; top: 0; left: 0; width: 100%; height: 100%; cursor: default; }
+#visual-mode { position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-color: #000; z-index: 50; display: none; }
+#hud-bar { position: absolute; top: 0; left: 0; width: 100%; height: 40px; background: #000; border-bottom: 2px solid var(--term-color); display: flex; align-items: center; justify-content: space-between; padding: 0 15px; box-sizing: border-box; z-index: 60; text-shadow: var(--term-shadow); }
+.hud-left { display: flex; gap: 20px; }
+.hud-right { display: flex; gap: 15px; align-items: center; }
+.clickable { cursor: pointer; text-decoration: none; }
+.clickable:hover { background-color: var(--term-color); color: #000; text-shadow: none; }
+.help-icon { cursor: pointer; margin-left: 10px; text-decoration: none; }
+.help-icon:hover { background-color: var(--term-color); color: #000; text-shadow: none; }
+canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0, 0, 0, 0.85); z-index: 200; display: none; align-items: center; justify-content: center; }
+.modal-window { background: var(--bg-color); border: 2px solid var(--term-color); padding: 2px; width: 90%; max-width: 700px; box-shadow: 0 0 20px rgba(51, 255, 0, 0.1); position: relative; }
+.modal-inner { border: 1px solid var(--term-color); padding: 20px; min-height: 200px; }
+.modal-title { background: var(--term-color); color: #000; padding: 5px 10px; margin: -20px -20px 20px -20px; display: flex; justify-content: space-between; text-shadow: none; font-weight: bold; }
+.modal-close-x { cursor: pointer; }
+.modal-close-x:hover { background: #000; color: var(--term-color); }
+.data-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 30px; }
+.data-row { display: flex; justify-content: space-between; border-bottom: 1px dashed rgba(51, 255, 0, 0.3); padding-bottom: 2px; }
+.data-label { color: var(--term-color); text-shadow: var(--term-shadow); }
+.data-val { font-weight: bold; color: var(--term-color); text-shadow: var(--term-shadow); }
+.link-list { list-style: none; padding: 0; }
+.link-list li { margin-bottom: 15px; }
+.link-list a { color: var(--term-color); text-decoration: none; display: block; border: 1px solid var(--term-color); padding: 10px; text-align: center; text-shadow: var(--term-shadow); }
+.link-list a:hover { background: var(--term-color); color: #000; text-shadow: none; }
+.modal-footer { text-align: center; margin-top: 20px; color: var(--term-color); font-size: var(--base-size); text-shadow: var(--term-shadow); }
+.modal-header-text { text-shadow: var(--term-shadow); margin-bottom: 20px; text-align: center; }
+.hidden { display: none !important; }
+.error { color: #ff3333; text-shadow: 0 0 5px #ff3333; }
+.loading::after { content: "."; animation: dots 1.5s steps(1) infinite; }
+@keyframes dots { 0% { content: "."; }
+33% { content: ".."; }
+66% { content: "..."; }
+}</style>
+</head>
+<body><h1 style="display: none;">ASCII Weather Terminal: Retro Visual Forecast</h1>
+
+    <!-- Standard Terminal Interface -->
+    <div id="terminal-container">
+        <div id="output"><div>Welcome to TERM-WEATHER v2.4</div><div>Visualisation Engine Loaded... [OK]</div><div>Type 'weather [city]' to launch.</div><br></div>
+        <div class="input-line">
+            <span class="prompt">user@console:~$</span>
+            <div id="input-wrapper">
+                <span id="input-display"></span><span class="cursor"></span>
+                <input type="text" id="command-input" autocomplete="off" autofocus="">
+            </div>
+        </div>
+    </div>
+
+    <!-- Visual Mode & HUD -->
+    <div id="visual-mode">
+        <div id="hud-bar">
+            <div class="hud-left">
+                <span id="hud-weather">Weather: --</span>
+                <span id="hud-temp">Temp: --</span>
+                <span id="hud-wind">Wind: --</span>
+            </div>
+            <div class="hud-right">
+                <span class="clickable" id="btn-more">[MORE]</span>
+                <!-- ASCII Help Icon -->
+                <div class="help-icon" id="btn-help">(?)</div>
+            </div>
+        </div>
+        <canvas id="ascii-canvas"></canvas>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modal-overlay" id="modal-help">
+        <div class="modal-window">
+            <div class="modal-inner">
+                <div class="modal-title">
+                    <span>SYSTEM_INFO</span>
+                    <span class="modal-close-x">[X]</span>
+                </div>
+                <div class="modal-header-text">
+                    ASCII WEATHER TERMINAL<br>
+                    v2.4 (Stable)
+                </div>
+                <ul class="link-list">
+                    <li><a href="https://pirillo.com/arcade/" target="_blank">More Apps</a></li>
+                    <li><a href="https://chris.pirillo.com/" target="_blank">Follow Chris</a></li>
+                    <li><a href="https://ctrlaltcreate.live/" target="_blank">Learn More</a></li>
+                </ul>
+                <div class="modal-footer">
+                    Press ESC to close
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Modal -->
+    <div class="modal-overlay" id="modal-data">
+        <div class="modal-window">
+            <div class="modal-inner">
+                <div class="modal-title">
+                    <span>SENSOR_DATA_DUMP</span>
+                    <span class="modal-close-x">[X]</span>
+                </div>
+                <div class="data-grid" id="full-data-grid">
+                    <!-- Populated via JS -->
+                </div>
+                <div class="modal-footer">
+                    Press ESC to close
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- Core Elements ---
+        const termContainer = document.getElementById('terminal-container');
+        const visualContainer = document.getElementById('visual-mode');
+        const inputField = document.getElementById('command-input');
+        const inputDisplay = document.getElementById('input-display');
+        const outputDiv = document.getElementById('output');
+        const canvas = document.getElementById('ascii-canvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Modal Elements
+        const modalHelp = document.getElementById('modal-help');
+        const modalData = document.getElementById('modal-data');
+        const btnHelp = document.getElementById('btn-help');
+        const btnMore = document.getElementById('btn-more');
+        const closeButtons = document.querySelectorAll('.modal-close-x');
+
+        // HUD Elements
+        const hudWeather = document.getElementById('hud-weather');
+        const hudTemp = document.getElementById('hud-temp');
+        const hudWind = document.getElementById('hud-wind');
+
+        // --- State ---
+        let isVisualMode = false;
+        let animationFrameId;
+        const commandHistory = [];
+        let historyIndex = -1;
+        let useFahrenheit = true; 
+
+        // --- Configuration ---
+        const FONT_SIZE = 16;
+        const CHAR_WIDTH = 9.6; 
+        const FONT = 'bold 16px "Courier New", monospace';
+        
+        let cols = 0;
+        let rows = 0;
+        let particles = [];
+        let clouds = [];
+        let staticObjects = [];
+        let weatherState = null;
+        let isLightning = false;
+
+        // --- Event Listeners ---
+        window.addEventListener('resize', () => {
+            if (isVisualMode) resizeCanvas();
+        });
+
+        // Modal Logic
+        function openModal(modal) { modal.style.display = 'flex'; }
+        function closeModal(modal) { modal.style.display = 'none'; }
+        
+        btnHelp.addEventListener('click', () => openModal(modalHelp));
+        btnMore.addEventListener('click', () => {
+            populateDataModal();
+            openModal(modalData);
+        });
+        
+        closeButtons.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                closeModal(e.target.closest('.modal-overlay'));
+            });
+        });
+
+        // Input Sync
+        inputField.addEventListener('input', () => {
+            inputDisplay.textContent = inputField.value;
+        });
+
+        document.addEventListener('keydown', (e) => {
+            // Modal Handling
+            if (e.key === 'Escape') {
+                if (modalHelp.style.display === 'flex') closeModal(modalHelp);
+                else if (modalData.style.display === 'flex') closeModal(modalData);
+                else if (isVisualMode) exitVisualMode();
+                return;
+            }
+
+            if (isVisualMode) return; // Ignore typing if in visual mode (unless escaping)
+
+            inputField.focus();
+
+            if (e.target === inputField) {
+                if (e.key === 'Enter') {
+                    const cmd = inputField.value.trim();
+                    if (cmd) {
+                        commandHistory.push(cmd);
+                        historyIndex = commandHistory.length;
+                        printLine(`user@console:~$ ${cmd}`);
+                        inputField.value = '';
+                        inputDisplay.textContent = '';
+                        processCommand(cmd);
+                    } else {
+                        printLine(`user@console:~$`);
+                    }
+                } else if (e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    if (historyIndex > 0) {
+                        historyIndex--;
+                        inputField.value = commandHistory[historyIndex];
+                        inputDisplay.textContent = inputField.value;
+                    }
+                } else if (e.key === 'ArrowDown') {
+                    e.preventDefault();
+                    if (historyIndex < commandHistory.length - 1) {
+                        historyIndex++;
+                        inputField.value = commandHistory[historyIndex];
+                    } else {
+                        historyIndex = commandHistory.length;
+                        inputField.value = '';
+                    }
+                    inputDisplay.textContent = inputField.value;
+                }
+            }
+        });
+
+        // Canvas Click for F/C Toggle
+        canvas.addEventListener('click', () => {
+            if (isVisualMode) {
+                useFahrenheit = !useFahrenheit;
+                updateHud();
+                // Also update modal if open
+                if (modalData.style.display === 'flex') populateDataModal();
+            }
+        });
+
+        // --- Terminal Functions ---
+        function printLine(text, className = '') {
+            const div = document.createElement('div');
+            div.className = className;
+            div.textContent = text;
+            outputDiv.appendChild(div);
+            outputDiv.scrollTop = outputDiv.scrollHeight;
+            return div;
+        }
+
+        async function processCommand(cmd) {
+            const parts = cmd.split(' ');
+            const command = parts[0].toLowerCase();
+            const args = parts.slice(1).join(' ');
+
+            if (command === 'help') {
+                printLine(`Commands:\n  weather [city] - Launch visual weather\n  clear          - Clear screen\n  help           - This menu`);
+            } else if (command === 'clear') {
+                outputDiv.innerHTML = '';
+            } else if (command === 'weather') {
+                if (!args) {
+                    printLine('Usage: weather [city name]', 'error');
+                } else {
+                    await fetchWeather(args);
+                }
+            } else {
+                printLine(`Unknown command: ${command}`, 'error');
+            }
+        }
+
+        // --- Weather Logic ---
+        async function fetchWeather(city) {
+            const loading = printLine('Establishing satellite link', 'loading');
+            try {
+                const geoRes = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`);
+                const geoData = await geoRes.json();
+                
+                if (!geoData.results?.length) throw new Error('Location not found');
+                const loc = geoData.results[0];
+
+                // Comprehensive Data Fetch
+                const params = new URLSearchParams({
+                    latitude: loc.latitude,
+                    longitude: loc.longitude,
+                    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,showers,snowfall,weather_code,cloud_cover,pressure_msl,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,is_day',
+                    timezone: 'auto'
+                });
+
+                const wRes = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+                const wData = await wRes.json();
+
+                loading.remove();
+                startVisualMode(loc, wData.current);
+
+            } catch (err) {
+                loading.remove();
+                printLine(`Error: ${err.message}`, 'error');
+            }
+        }
+
+        // --- Visual Engine ---
+        function startVisualMode(location, data) {
+            isVisualMode = true;
+            termContainer.classList.add('hidden');
+            visualContainer.style.display = 'block';
+            
+            weatherState = {
+                location: `${location.name}`,
+                raw: data, // Keep raw data for modal
+                code: data.weather_code,
+                desc: getWeatherDesc(data.weather_code),
+                isDay: data.is_day
+            };
+
+            updateHud();
+            resizeCanvas();
+            initScene();
+            loop();
+        }
+
+        function updateHud() {
+            if (!weatherState) return;
+            const t = weatherState.raw.temperature_2m;
+            const w = weatherState.raw.wind_speed_10m;
+            
+            const displayTemp = useFahrenheit ? ((t * 9/5) + 32).toFixed(1) + '°F' : t + '°C';
+            
+            hudWeather.textContent = `Weather: ${weatherState.desc}`;
+            hudTemp.textContent = `Temp: ${displayTemp}`;
+            hudWind.textContent = `Wind: ${w} km/h`;
+        }
+
+        function populateDataModal() {
+            if (!weatherState) return;
+            const d = weatherState.raw;
+            const grid = document.getElementById('full-data-grid');
+            
+            const temp = useFahrenheit ? ((d.temperature_2m * 9/5) + 32).toFixed(1) + ' °F' : d.temperature_2m + ' °C';
+            const feels = useFahrenheit ? ((d.apparent_temperature * 9/5) + 32).toFixed(1) + ' °F' : d.apparent_temperature + ' °C';
+
+            // Data Mapping
+            const fields = [
+                { label: 'Temperature', val: temp },
+                { label: 'Feels Like', val: feels },
+                { label: 'Humidity', val: d.relative_humidity_2m + '%' },
+                { label: 'Cloud Cover', val: d.cloud_cover + '%' },
+                { label: 'Pressure', val: d.surface_pressure + ' hPa' },
+                { label: 'Wind Speed', val: d.wind_speed_10m + ' km/h' },
+                { label: 'Wind Direction', val: d.wind_direction_10m + '°' },
+                { label: 'Wind Gusts', val: d.wind_gusts_10m + ' km/h' },
+                { label: 'Precipitation', val: d.precipitation + ' mm' },
+                { label: 'Weather Code', val: d.weather_code },
+            ];
+
+            grid.innerHTML = fields.map(f => `
+                <div class="data-row">
+                    <span class="data-label">${f.label}</span>
+                    <span class="data-val">${f.val}</span>
+                </div>
+            `).join('');
+        }
+
+        function exitVisualMode() {
+            isVisualMode = false;
+            cancelAnimationFrame(animationFrameId);
+            visualContainer.style.display = 'none';
+            termContainer.classList.remove('hidden');
+            inputField.focus();
+            printLine('Visual link terminated.');
+        }
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight - 40; // Subtract HUD height
+            canvas.style.marginTop = '40px';
+            cols = Math.floor(canvas.width / CHAR_WIDTH);
+            rows = Math.floor(canvas.height / FONT_SIZE);
+            if (isVisualMode) initScene();
+        }
+
+        function getWeatherDesc(code) {
+            const map = {
+                0: "Clear Sky", 1: "Mainly Clear", 2: "Partly Cloudy", 3: "Overcast",
+                45: "Fog", 48: "Depositing Rime Fog",
+                51: "Light Drizzle", 53: "Moderate Drizzle", 55: "Dense Drizzle",
+                61: "Slight Rain", 63: "Moderate Rain", 65: "Heavy Rain",
+                71: "Slight Snow", 73: "Moderate Snow", 75: "Heavy Snow",
+                95: "Thunderstorm"
+            };
+            return map[code] || "Unknown";
+        }
+
+        // --- Visuals ---
+
+        function initScene() {
+            particles = [];
+            clouds = [];
+            staticObjects = [];
+            const w = canvas.width;
+            const h = canvas.height;
+            const code = weatherState.code;
+            const isDay = weatherState.isDay;
+
+            // --- Weather Parameters ---
+            let pType = isDay ? null : 'star'; 
+            let pCount = isDay ? 0 : 60;
+            let showCelestial = true;
+            let cloudStyle = null;
+            let cloudCount = 0;
+
+            // Adjust based on code
+            if (code >= 1 && code <= 3) { // Cloudy
+                pCount = isDay ? 0 : 20;
+                cloudStyle = 'normal';
+                cloudCount = 8;
+            }
+            else if (code === 45 || code === 48) { // Fog
+                pType = 'fog'; pCount = 200;
+                cloudStyle = 'fog'; cloudCount = 12;
+                showCelestial = false;
+            }
+            else if (code >= 51 && code <= 67) { // Rain/Drizzle
+                pType = 'rain'; pCount = code > 60 ? 300 : 100;
+                cloudStyle = code > 60 ? 'storm' : 'normal';
+                cloudCount = 10;
+            }
+            else if (code >= 71 && code <= 77) { // Snow
+                pType = 'snow'; pCount = 250;
+                cloudStyle = 'normal'; cloudCount = 6;
+            }
+            else if (code >= 95) { // Storm
+                pType = 'rain'; pCount = 600;
+                cloudStyle = 'storm'; cloudCount = 15;
+            }
+
+            // Spawn Particles
+            if (pType) {
+                for (let i = 0; i < pCount; i++) particles.push(new Particle(pType, w, h));
+            }
+            // Spawn Clouds
+            if (cloudCount > 0) {
+                for (let i = 0; i < cloudCount; i++) clouds.push(new Cloud(w, h, cloudStyle));
+            }
+            // Celestial Body
+            if (showCelestial) {
+                if (isDay) {
+                    staticObjects.push({
+                        type: 'sun', x: w - 180, y: 30, color: '#ffff00',
+                        lines: [" \\ | / ", "-( O )-", " / | \\ "]
+                    });
+                } else {
+                    staticObjects.push({
+                        type: 'moon', x: w - 150, y: 30, color: '#fffc',
+                        lines: [" .--. ", "(    )", " '--' "]
+                    });
+                }
+            }
+
+            generateLandscape();
+        }
+
+        function generateLandscape() {
+            const groundRow = rows - 2;
+            const w = canvas.width;
+            
+            // Define Object Shapes (ASCII)
+            const houseLines = ["      /\\      ", "     /  \\     ", "    /____\\    ", "   |  []  |   ", "   |______|   "];
+            const treeLines =  ["    ^    ", "   ^^^   ", "  ^^^^^  ", "    |    "];
+            
+            // Object Widths (approx columns)
+            const houseWidth = 16 * CHAR_WIDTH; 
+            const treeWidth = 10 * CHAR_WIDTH;
+
+            const occupiedRanges = []; // [startX, endX]
+
+            function isOverlapping(x, width) {
+                const start = x;
+                const end = x + width;
+                const buffer = 20; // Extra space
+                for (let r of occupiedRanges) {
+                    if (start < r[1] + buffer && end > r[0] - buffer) return true;
+                }
+                return false;
+            }
+
+            // 1. Place House (Priority)
+            let houseX = 0;
+            let placed = false;
+            let attempts = 0;
+            while(!placed && attempts < 100) {
+                houseX = Math.random() * (w - houseWidth - 50) + 25;
+                if (!isOverlapping(houseX, houseWidth)) {
+                    placed = true;
+                    occupiedRanges.push([houseX, houseX + houseWidth]);
+                    staticObjects.push({
+                        x: houseX, 
+                        y: (groundRow - 5) * FONT_SIZE, // Height of house is ~5 rows
+                        color: '#aaa',
+                        lines: houseLines
+                    });
+                }
+                attempts++;
+            }
+
+            // 2. Place Trees (Random Count 2-5)
+            const treeCount = Math.floor(Math.random() * 4) + 2;
+            for(let i=0; i<treeCount; i++) {
+                placed = false;
+                attempts = 0;
+                while(!placed && attempts < 100) {
+                    let tx = Math.random() * (w - treeWidth - 20) + 10;
+                    if (!isOverlapping(tx, treeWidth)) {
+                        placed = true;
+                        occupiedRanges.push([tx, tx + treeWidth]);
+                        staticObjects.push({
+                            x: tx,
+                            y: (groundRow - 4) * FONT_SIZE, // Height of tree is ~4 rows
+                            color: '#2b5',
+                            lines: treeLines
+                        });
+                    }
+                    attempts++;
+                }
+            }
+
+            // 3. Ground
+            let groundLine = "";
+            for (let i = 0; i < cols + 5; i++) groundLine += Math.random() > 0.6 ? "^" : "_";
+            staticObjects.push({
+                x: 0, y: groundRow * FONT_SIZE, color: '#464',
+                lines: [groundLine, groundLine.replace(/\^/g, ",").replace(/_/g, ".")]
+            });
+        }
+
+        class Particle {
+            constructor(type, w, h) {
+                this.type = type;
+                this.reset(w, h, true);
+            }
+            reset(w, h, randomY = false) {
+                this.x = Math.random() * w;
+                this.y = randomY ? Math.random() * h : -10;
+                
+                if (this.type === 'rain') {
+                    this.char = Math.random() > 0.5 ? '│' : '║'; // Sharper rain
+                    this.speedY = 20 + Math.random() * 10;
+                    this.speedX = -2; 
+                    this.color = '#8af';
+                } else if (this.type === 'snow') {
+                    this.char = Math.random() > 0.5 ? '*' : '•';
+                    this.speedY = 2 + Math.random() * 2; // Slower
+                    this.speedX = -1 + Math.random() * 2; // Float
+                    this.color = '#fff';
+                } else if (this.type === 'star') {
+                    this.char = Math.random() > 0.9 ? '+' : '.';
+                    this.speedY = 0; this.speedX = -0.05;
+                    this.color = Math.random() > 0.8 ? '#fff' : '#666';
+                } else if (this.type === 'fog') {
+                    this.char = '░';
+                    this.speedY = 0; this.speedX = 0.5;
+                    this.color = '#333';
+                }
+            }
+            update(w, h) {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.y > h || this.x < 0 || this.x > w) this.reset(w, h);
+            }
+        }
+
+        class Cloud {
+            constructor(w, h, style) {
+                this.x = Math.random() * w;
+                this.y = Math.random() * (h/3);
+                this.speedX = (style === 'storm' ? 2 : 0.2);
+                this.lines = style === 'fog' ? ["~~~~~~", " ~~~~~ "] : ["  .--.  ", " (    ) ", "(___.__)"];
+                this.color = style === 'storm' ? '#555' : '#777';
+            }
+            update(w) {
+                this.x += this.speedX;
+                if (this.x > w) this.x = -100;
+            }
+            draw(ctx) {
+                ctx.fillStyle = this.color;
+                this.lines.forEach((line, i) => ctx.fillText(line, this.x, this.y + (i * FONT_SIZE)));
+            }
+        }
+
+        function loop() {
+            if (!isVisualMode) return;
+            
+            // Lightning
+            let bg = '#0d1117';
+            if (weatherState.code >= 95) {
+                if (isLightning) { bg = '#555'; if(Math.random()>0.7) isLightning=false; }
+                else if (Math.random() > 0.99) isLightning = true;
+            }
+
+            ctx.fillStyle = bg;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.font = FONT;
+
+            particles.forEach(p => { p.update(canvas.width, canvas.height); ctx.fillStyle=p.color; ctx.fillText(p.char, p.x, p.y); });
+            clouds.forEach(c => { c.update(canvas.width); c.draw(ctx); });
+            staticObjects.forEach(obj => {
+                ctx.fillStyle = obj.color;
+                obj.lines.forEach((l, i) => ctx.fillText(l, obj.x, obj.y + (i * FONT_SIZE)));
+            });
+
+            animationFrameId = requestAnimationFrame(loop);
+        }
+    </script>
+
+</body></html>
